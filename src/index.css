@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anton", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-gta-yellow: #FFB800;
+  --color-gta-dark: #121212;
+  --color-gta-accent: #FF4D4D;
+}
+
+@layer base {
+  body {
+    @apply bg-gta-dark text-white font-sans;
+  }
+}
+
+.gta-skew {
+  transform: skewX(-5deg);
+}
+
+.gta-text-shadow {
+  text-shadow: 2px 2px 0px rgba(0,0,0,1);
+}
+
+.gta-border {
+  border: 3px solid black;
+  box-shadow: 4px 4px 0px rgba(0,0,0,1);
+}
+
+.gta-border-white {
+  border: 3px solid white;
+  box-shadow: 4px 4px 0px rgba(255,255,255,0.3);
+}
+
+.gta-button {
+  @apply relative inline-block px-8 py-3 bg-gta-yellow text-black font-display text-xl uppercase tracking-wider transition-all hover:bg-white hover:-translate-y-1 hover:translate-x-1 active:translate-y-0 active:translate-x-0;
+  box-shadow: -4px 4px 0px black;
+}
