@@ -1,6 +1,7 @@
 import { motion, AnimatePresence, useInView } from "motion/react";
-import { ExternalLink, Copy, Users, ShoppingBag, Trophy, Megaphone, Calendar, Twitter, Instagram, Youtube, Clock, Zap, Play, X, ArrowUpDown, MessageSquare, Gift, Settings, ChevronRight, Moon, Sun, Plus, FileText, RefreshCw, Archive, Sliders, Trash2, History } from "lucide-react";
+import { ExternalLink, Copy, Users, ShoppingBag, Trophy, Megaphone, Calendar, Twitter, Instagram, Youtube, Clock, Zap, Play, X, ArrowUpDown, MessageSquare, Gift, Settings, ChevronRight, Moon, Sun, Plus, FileText, RefreshCw, Archive, Sliders, Trash2, History, ShieldAlert, UserMinus, VolumeX, BarChart3 } from "lucide-react";
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
 enum UserRole {
   ADMIN = 'ADMIN',
@@ -51,8 +52,11 @@ const PollSection = ({ userRole }: { userRole: UserRole }) => {
   };
 
   return (
-    <section className="py-24 bg-black border-y border-white/5">
-      <div className="max-w-7xl mx-auto px-4">
+    <section className="py-24 bg-black border-y border-white/5 relative overflow-hidden">
+      {/* Decorative vertical lines */}
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[repeating-linear-gradient(90deg,transparent,transparent_40px,#fff_40px,#fff_41px)]"></div>
+      
+      <div className="max-w-7xl mx-auto px-4 relative z-10">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           <div>
             <div className="flex items-center justify-between mb-6">
@@ -69,9 +73,11 @@ const PollSection = ({ userRole }: { userRole: UserRole }) => {
                 </button>
               )}
             </div>
-            <p className="text-gray-400 text-lg mb-8 uppercase tracking-widest font-bold text-xs">
-              What should be our next major focus for v3.0?
-            </p>
+            <div className="bg-gta-dark p-2 gta-skew inline-block mb-4 border border-white/10">
+              <p className="text-gray-300 text-lg uppercase tracking-widest font-bold text-xs px-4">
+                What should be our next major focus for v3.0?
+              </p>
+            </div>
             <div className="space-y-6">
               {[
                 { id: 'map' as const, label: 'MAP EXPANSION (SF/LV)', count: votes.map },
@@ -125,15 +131,36 @@ const PollSection = ({ userRole }: { userRole: UserRole }) => {
 const FeedbackForm = () => {
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data = {
+      name: formData.get('name'),
+      charId: formData.get('charId'),
+      type: formData.get('type'),
+      priority: formData.get('priority'),
+      intel: formData.get('intel'),
+    };
+    
     setStatus('submitting');
-    setTimeout(() => setStatus('success'), 1500);
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (res.ok) setStatus('success');
+      else throw new Error('Submission failed');
+    } catch (e) {
+      console.error(e);
+      setStatus('idle');
+      alert("Transmission failed. Central authority unreachable.");
+    }
   };
 
   return (
     <section className="py-24 bg-gta-dark">
-      <div className="max-w-3xl mx-auto px-4 text-center">
+      <div className="max-w-4xl mx-auto px-4 text-center">
         <h3 className="font-display text-4xl uppercase mb-4 gta-skew">CITIZEN FEEDBACK</h3>
         <p className="text-gray-400 uppercase tracking-widest text-xs mb-12">Submit suggestions or report issues directly to central authority</p>
         
@@ -149,21 +176,35 @@ const FeedbackForm = () => {
           </motion.div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-3 gap-4">
               <input 
+                name="name"
                 required
                 type="text" 
                 placeholder="CHARACTER NAME"
                 className="w-full bg-black border-2 border-white/10 p-4 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
               />
-              <select className="w-full bg-black border-2 border-white/10 p-4 font-mono text-white focus:border-gta-yellow outline-none transition-colors">
-                <option>REPORT ISSUE</option>
-                <option>SUGGESTION</option>
-                <option>ADMIN COMPLAINT</option>
-                <option>UNBAN REQUEST</option>
+              <input 
+                name="charId"
+                required
+                type="text" 
+                placeholder="CHARACTER ID"
+                className="w-full bg-black border-2 border-white/10 p-4 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
+              />
+              <select name="type" className="w-full bg-black border-2 border-white/10 p-4 font-mono text-white focus:border-gta-yellow outline-none transition-colors">
+                <option value="ISSUE">REPORT ISSUE</option>
+                <option value="SUGGESTION">SUGGESTION</option>
+                <option value="COMPLAINT">ADMIN COMPLAINT</option>
+                <option value="UNBAN">UNBAN REQUEST</option>
               </select>
             </div>
+            <select name="priority" className="w-full bg-black border-2 border-white/10 p-4 font-mono text-white focus:border-gta-yellow outline-none transition-colors">
+              <option value="LOW">PRIORITY: LOW</option>
+              <option value="MEDIUM">PRIORITY: MEDIUM</option>
+              <option value="HIGH">PRIORITY: HIGH</option>
+            </select>
             <textarea 
+              name="intel"
               required
               rows={4}
               placeholder="DETAILED INTEL..."
@@ -262,8 +303,33 @@ const CountdownTimer = ({ theme }: { theme: string }) => {
   );
 };
 
-const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUserRole }: { onPageChange: (p: string) => void, currentPage: string, theme: string, toggleTheme: () => void, userRole: UserRole, setUserRole: (r: UserRole) => void }) => {
+const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUserRole, onSearch }: { onPageChange: (p: string) => void, currentPage: string, theme: string, toggleTheme: () => void, userRole: UserRole, setUserRole: (r: UserRole) => void, onSearch: (q: string) => void }) => {
   const canSeeDashboard = userRole === UserRole.ADMIN || userRole === UserRole.MODERATOR;
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSearch(searchQuery);
+    setIsSearchOpen(false);
+  };
+
+  const loginWithDiscord = () => {
+    const width = 500;
+    const height = 800;
+    const left = window.screenX + (window.outerWidth - width) / 2;
+    const top = window.screenY + (window.outerHeight - height) / 2;
+    const popup = window.open('/api/auth/discord', 'Discord Login', `width=${width},height=${height},left=${left},top=${top}`);
+
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'AUTH_SUCCESS') {
+        window.removeEventListener('message', handleMessage);
+        popup?.close();
+        window.location.reload(); // Reload to get new session
+      }
+    };
+    window.addEventListener('message', handleMessage);
+  };
 
   return (
     <nav className={`fixed top-0 w-full z-100 transition-colors ${theme === 'dark' ? 'bg-black/80' : 'bg-white/80'} backdrop-blur-md border-b-2 border-gta-yellow`}>
@@ -291,164 +357,807 @@ const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUs
         </div>
 
         <div className="hidden md:flex gap-8 font-display text-sm uppercase tracking-widest items-center">
+          {/* Search Bar */}
+          <div className="relative">
+            <AnimatePresence>
+              {isSearchOpen && (
+                <motion.form 
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: 250, opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  onSubmit={handleSearch}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center bg-black border-2 border-gta-yellow"
+                >
+                  <input 
+                    autoFocus
+                    type="text" 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="SEARCH DATABASE..." 
+                    className="w-full bg-transparent px-3 py-1 font-mono text-[10px] text-white outline-none uppercase"
+                  />
+                  <button type="submit" className="p-1 text-gta-yellow hover:text-white">
+                    <ChevronRight size={14} />
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+            {!isSearchOpen && (
+              <button onClick={() => setIsSearchOpen(true)} className={`p-2 hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'}`}>
+                <BarChart3 size={18} />
+              </button>
+            )}
+          </div>
+
           <button onClick={() => onPageChange('home')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'home' ? 'text-gta-yellow!' : ''}`}>Home</button>
           <a href="#stats" className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'}`}>Stats</a>
           <button onClick={() => onPageChange('giveaway')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'giveaway' ? 'text-gta-yellow!' : ''}`}>Giveaways</button>
+          <button onClick={() => onPageChange('profile')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'profile' ? 'text-gta-yellow!' : ''}`}>Profile</button>
           {canSeeDashboard && (
             <button onClick={() => onPageChange('dashboard')} className={`hover:text-gta-yellow transition-colors font-bold flex items-center gap-2 ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'dashboard' ? 'text-gta-yellow!' : ''}`}>
               <Settings size={14} /> DASHBOARD
             </button>
           )}
-          <a href="#hall-of-fame" className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'}`}>Legends</a>
           
           {/* Theme Toggle */}
           <button onClick={toggleTheme} className={`p-2 hover:bg-gta-yellow hover:text-black rounded-full transition-all ${theme === 'light' ? 'text-black' : 'text-white'}`}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
+
         <div className="flex items-center gap-4">
-          <div className="hidden sm:block text-[10px] font-bold uppercase text-gray-500 tracking-tighter">
-            Rank: <span className="text-gta-yellow">{userRole}</span>
-          </div>
-          <a href="https://discord.gg/gonnsenterritory" className="gta-button py-1 px-4 text-sm">Join Discord</a>
+          <button 
+            onClick={() => { if(canSeeDashboard) onPageChange('dashboard'); }}
+            className={`relative p-2 hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'}`}
+          >
+            <Zap size={18} />
+          </button>
+          <button onClick={() => onPageChange('login')} className="gta-button py-1 px-4 text-sm flex items-center gap-2">
+            <MessageSquare size={14} /> LOGIN
+          </button>
         </div>
       </div>
     </nav>
   );
 };
 
-const AdminDashboard = () => {
+const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'USERS' | 'LOGS' | 'GIVEAWAYS' | 'NOTIFICATIONS'>('OVERVIEW');
+  const [notifications, setNotifications] = useState<any[]>([]);
+
+  // Permissions Config
+  const permissions = {
+    OVERVIEW: [UserRole.ADMIN, UserRole.MODERATOR],
+    USERS: [UserRole.ADMIN],
+    LOGS: [UserRole.ADMIN, UserRole.MODERATOR],
+    GIVEAWAYS: [UserRole.ADMIN, UserRole.MODERATOR],
+    NOTIFICATIONS: [UserRole.ADMIN, UserRole.MODERATOR],
+  };
+
+  const canAccess = (tab: keyof typeof permissions) => permissions[tab].includes(userRole);
+
+  const [stats, setStats] = useState([
+    { label: 'Player Count', value: '142', sub: '+12% from peak', icon: Users, color: 'text-gta-yellow' },
+    { label: 'Server Load', value: '34%', sub: 'Healthy', icon: Zap, color: 'text-blue-400' },
+    { label: 'Active Factions', value: '12', sub: '3 Conflicts Active', icon: Trophy, color: 'text-red-400' },
+    { label: 'Reports', value: '4', sub: 'Pending Action', icon: MessageSquare, color: 'text-purple-400' },
+  ]);
+
+  const [lastRefreshed, setLastRefreshed] = useState(new Date());
+  const [modFilter, setModFilter] = useState<string>("ALL");
+  const [modSortOrder, setModSortOrder] = useState<"NEWEST" | "OLDEST">("NEWEST");
+
+  const [players, setPlayers] = useState([
+    { id: '#4201', name: 'CJ_Johnson', rank: UserRole.MEMBER, standing: 'Honored', faction: 'Grove Street', voice: 'Connected' },
+    { id: '#4202', name: 'Big_Smoke', rank: UserRole.MEMBER, standing: 'Suspect', faction: 'Independent', voice: 'Disconnected' },
+    { id: '#4203', name: 'Kendl_S', rank: UserRole.MODERATOR, standing: 'Neutral', faction: 'Families', voice: 'Connected' },
+    { id: '#4204', name: 'Officer_Tenp', rank: UserRole.MEMBER, standing: 'Hated', faction: 'C.R.A.S.H', voice: 'Connected' },
+    { id: '#4205', name: 'Ryder_Ninja', rank: UserRole.MEMBER, standing: 'Wanted', faction: 'Ballas', voice: 'Connected' },
+    { id: '#0001', name: 'Admin_Vince', rank: UserRole.ADMIN, standing: 'Elite', faction: 'Staff', voice: 'Connected' },
+  ]);
+
+  const moderationLogs = [
+    { id: 1, action: 'BAN', target: 'LSPD_Hater99', moderator: 'Admin_Vince', time: '2026-05-07T12:45:00', icon: ShieldAlert, color: 'text-red-500' },
+    { id: 2, action: 'KICK', target: 'TrollFace22', moderator: 'Mod_Casey', time: '2026-05-07T14:20:00', icon: UserMinus, color: 'text-orange-500' },
+    { id: 3, action: 'MUTE', target: 'Spammer_Bob', moderator: 'Mod_Casey', time: '2026-05-07T15:10:00', icon: VolumeX, color: 'text-yellow-500' },
+    { id: 4, action: 'WARNED', target: 'Speedy_Gon', moderator: 'Admin_Vince', time: '2026-05-07T16:05:00', icon: MessageSquare, color: 'text-blue-400' },
+  ];
+
+  const filteredModLogs = useMemo(() => {
+    let logs = modFilter === "ALL" ? moderationLogs : moderationLogs.filter(l => l.action === modFilter);
+    return [...logs].sort((a, b) => {
+      const timeA = new Date(a.time).getTime();
+      const timeB = new Date(b.time).getTime();
+      return modSortOrder === "NEWEST" ? timeB - timeA : timeA - timeB;
+    });
+  }, [modFilter, modSortOrder]);
+
+  const changePlayerRole = (id: string, newRole: UserRole) => {
+    setPlayers(prev => prev.map(p => p.id === id ? { ...p, rank: newRole } : p));
+  };
+
+  const revokeRole = (id: string) => {
+    setPlayers(prev => prev.map(p => p.id === id ? { ...p, rank: UserRole.MEMBER } : p));
+  };
+
+  const graphData = [
+    { time: '00:00', players: 45 },
+    { time: '04:00', players: 20 },
+    { time: '08:00', players: 35 },
+    { time: '12:00', players: 85 },
+    { time: '16:00', players: 120 },
+    { time: '20:00', players: 155 },
+    { time: '24:00', players: 90 },
+  ];
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const res = await fetch('/api/notifications');
+        if (res.ok) setNotifications(await res.json());
+      } catch (e) { console.error(e); }
+    };
+    fetchNotifications();
+    const inv = setInterval(fetchNotifications, 10000);
+    return () => clearInterval(inv);
+  }, []);
+
+  const clearNotifications = async () => {
+    try {
+      await fetch('/api/notifications/clear', { method: 'POST' });
+      setNotifications([]);
+    } catch (e) { console.error(e); }
+  };
+
   return (
     <div className="pt-24 min-h-screen">
       <div className="max-w-7xl mx-auto px-4 pb-24">
         {/* Header */}
-        <div className="mb-12">
-          <div className="flex items-center gap-4 mb-4">
-            <Settings className="text-gta-yellow" size={40} />
-            <h2 className="font-display text-5xl uppercase gta-skew tracking-tighter">CENTRAL COMMAND</h2>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-500 text-[10px] font-bold uppercase border border-green-500/30">
-               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-               Systems Operational
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-12">
+          <div>
+            <div className="flex items-center gap-4 mb-4">
+              <Settings className="text-gta-yellow" size={40} />
+              <h2 className="font-display text-3xl md:text-5xl uppercase gta-skew tracking-tighter">CENTRAL COMMAND</h2>
             </div>
-            <div className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">
-               Last Update: {new Date().toLocaleTimeString()}
-            </div>
-          </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-           {[
-             { label: 'Player Count', value: '142', sub: '+12% from peak', icon: Users, color: 'text-gta-yellow' },
-             { label: 'Server Load', value: '34%', sub: 'Healthy', icon: Zap, color: 'text-blue-400' },
-             { label: 'Active Factions', value: '12', sub: '3 Conflicts Active', icon: Trophy, color: 'text-red-400' },
-             { label: 'Reports', value: '4', sub: 'Pending Action', icon: MessageSquare, color: 'text-purple-400' },
-           ].map((stat, i) => (
-             <div key={i} className="bg-black gta-border p-6 group hover:bg-white/5 transition-all">
-                <div className="flex justify-between items-start mb-4">
-                   <div className={`${stat.color} bg-black p-2 border border-white/10 group-hover:bg-white group-hover:text-black transition-colors`}>
-                      <stat.icon size={24} />
-                   </div>
-                   <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{stat.label}</div>
-                </div>
-                <div className="font-display text-4xl mb-1">{stat.value}</div>
-                <div className="text-[10px] text-gray-500 font-bold uppercase tracking-tighter">{stat.sub}</div>
-             </div>
-           ))}
-        </div>
-
-        {/* Tactical Overview */}
-        <div className="grid lg:grid-cols-3 gap-8">
-           {/* Active Citizens */}
-           <div className="lg:col-span-2 bg-black gta-border p-8">
-              <h3 className="font-display text-2xl uppercase mb-8 flex items-center gap-3">
-                 <Users className="text-gta-yellow" /> CITIZEN OVERWATCH
-              </h3>
-              <div className="overflow-x-auto">
-                 <table className="w-full text-left font-mono text-xs">
-                    <thead>
-                       <tr className="border-b-2 border-white/10 bg-white/5">
-                          <th className="p-4 uppercase text-gray-500 tracking-widest">ID</th>
-                          <th className="p-4 uppercase text-gray-500 tracking-widest">CHARACTER</th>
-                          <th className="p-4 uppercase text-gray-500 tracking-widest">STANDING</th>
-                          <th className="p-4 uppercase text-gray-500 tracking-widest">FACTION</th>
-                          <th className="p-4 uppercase text-gray-500 tracking-widest">VOICE</th>
-                          <th className="p-4 uppercase text-gray-500 tracking-widest">ACTION</th>
-                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                       {[
-                         { id: '#4201', name: 'CJ_Johnson', standing: 'Honored', faction: 'Grove Street', voice: 'Connected' },
-                         { id: '#4202', name: 'Big_Smoke', standing: 'Suspect', faction: 'Independent', voice: 'Disconnected' },
-                         { id: '#4203', name: 'Kendl_S', standing: 'Neutral', faction: 'Families', voice: 'Connected' },
-                         { id: '#4204', name: 'Officer_Tenp', standing: 'Hated', faction: 'C.R.A.S.H', voice: 'Connected' },
-                         { id: '#4205', name: 'Ryder_Ninja', standing: 'Wanted', faction: 'Ballas', voice: 'Connected' },
-                       ].map((user, i) => (
-                         <tr key={i} className="hover:bg-white/5 transition-colors">
-                            <td className="p-4 font-bold text-gray-600">{user.id}</td>
-                            <td className="p-4 font-bold uppercase">{user.name}</td>
-                            <td className="p-4">
-                               <span className={`px-2 py-0.5 rounded-sm ${
-                                 user.standing === 'Honored' ? 'bg-green-500/20 text-green-400' :
-                                 user.standing === 'Wanted' ? 'bg-red-500/20 text-red-500 animate-pulse' :
-                                 user.standing === 'Suspect' ? 'bg-yellow-500/20 text-yellow-500' : 
-                                 'bg-gray-500/20 text-gray-500'
-                               }`}>
-                                 {user.standing}
-                               </span>
-                            </td>
-                            <td className="p-4 uppercase tracking-tighter text-gray-400">{user.faction}</td>
-                            <td className="p-4">
-                               <div className="flex items-center gap-2">
-                                  <div className={`w-1.5 h-1.5 rounded-full ${user.voice === 'Connected' ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                                  {user.voice}
-                               </div>
-                            </td>
-                            <td className="p-4">
-                               <button className="text-gta-yellow hover:underline uppercase font-bold text-[10px]">INTEL</button>
-                            </td>
-                         </tr>
-                       ))}
-                    </tbody>
-                 </table>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-500 text-[10px] font-bold uppercase border border-green-500/30">
+                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                 Systems Operational
               </div>
-           </div>
+              <div className="text-gray-500 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
+                 <Clock size={12} /> Live: {lastRefreshed.toLocaleTimeString()}
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap gap-2 bg-black p-1 gta-border w-full lg:w-auto">
+            {Object.keys(permissions).map((tab) => (
+              canAccess(tab as any) && (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab as any)}
+                  className={`flex-1 lg:flex-none px-4 py-2 text-[10px] font-bold uppercase transition-all relative ${
+                    activeTab === tab ? 'bg-gta-yellow text-black' : 'text-gray-500 hover:text-white'
+                  }`}
+                >
+                  {tab}
+                  {tab === 'NOTIFICATIONS' && notifications.length > 0 && (
+                    <span className="absolute -top-2 -right-2 w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-[8px] animate-bounce border-2 border-black">
+                      {notifications.length}
+                    </span>
+                  )}
+                </button>
+              )
+            ))}
+          </div>
+        </div>
 
-           {/* Moderation Tools */}
-           <div className="bg-black gta-border p-8">
-              <h3 className="font-display text-2xl uppercase mb-8 flex items-center gap-3">
-                 <Sliders className="text-gta-yellow" /> COMMAND TOOLS
-              </h3>
-              <div className="space-y-6">
-                 {[
-                   { label: 'Voice Enforcements', desc: 'Strict mic quality filtering', active: true },
-                   { label: 'Global XP Boost', desc: 'Active for next 2 hours', active: true },
-                   { label: 'Maintenance Mode', desc: 'Lock server entry', active: false },
-                   { label: 'Roleplay Depth', desc: 'Mandatory me/do actions', active: false },
-                 ].map((tool, i) => (
-                   <div key={i} className="flex items-center justify-between p-4 bg-white/5 group border-l-4 border-transparent hover:border-gta-yellow transition-all">
-                      <div>
-                         <div className="font-display text-sm uppercase group-hover:text-gta-yellow transition-colors">{tool.label}</div>
-                         <div className="text-[10px] text-gray-500 font-bold uppercase">{tool.desc}</div>
+        <AnimatePresence mode="wait">
+          {activeTab === 'OVERVIEW' && (
+            <motion.div key="overview" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                 {stats.map((stat, i) => (
+                   <div key={i} className="bg-black gta-border p-6 group hover:bg-white/5 transition-all">
+                      <div className="flex justify-between items-start mb-4">
+                         <div className={`${stat.color} bg-black p-2 border border-white/10 group-hover:bg-white group-hover:text-black transition-colors`}>
+                            <stat.icon size={24} />
+                         </div>
+                         <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{stat.label}</div>
                       </div>
-                      <div className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors ${tool.active ? 'bg-gta-yellow' : 'bg-gray-700'}`}>
-                         <div className={`absolute top-1 w-4 h-4 bg-black transition-all ${tool.active ? 'right-1' : 'left-1'}`}></div>
-                      </div>
+                      <div className="font-display text-4xl mb-1">{stat.value}</div>
+                      <div className="text-[10px] text-gray-500 font-bold uppercase tracking-tighter">{stat.sub}</div>
                    </div>
                  ))}
               </div>
-              
-              <div className="mt-12 space-y-4">
-                 <button className="w-full gta-button py-3 text-center">
-                    ANNOUNCE TO SERVER
-                 </button>
-                 <button className="w-full bg-red-600 text-white font-display uppercase p-3 skew-x-[-10deg] hover:bg-white hover:text-red-600 transition-all border-none">
-                    EMERGENCY REBOOT
-                 </button>
+
+              {/* Tactical Overview */}
+              <div className="grid lg:grid-cols-3 gap-8 mb-12">
+                 {/* Active Citizens */}
+                 <div className="lg:col-span-2 bg-black gta-border p-8 overflow-hidden">
+                    <h3 className="font-display text-2xl uppercase mb-8 flex items-center gap-3">
+                       <Users className="text-gta-yellow" /> CITIZEN OVERWATCH
+                    </h3>
+                    <div className="overflow-x-auto -mx-8 px-8">
+                       <table className="w-full text-left font-mono text-xs min-w-[600px]">
+                          <thead>
+                             <tr className="border-b-2 border-white/10 bg-white/5">
+                                <th className="p-4 uppercase text-gray-500 tracking-widest">ID</th>
+                                <th className="p-4 uppercase text-gray-500 tracking-widest">CHARACTER</th>
+                                <th className="p-4 uppercase text-gray-500 tracking-widest">STANDING</th>
+                                <th className="p-4 uppercase text-gray-500 tracking-widest">FACTION</th>
+                                <th className="p-4 uppercase text-gray-500 tracking-widest">VOICE</th>
+                             </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5">
+                             {players.slice(0, 5).map((user, i) => (
+                               <tr key={i} className="hover:bg-white/5 transition-colors">
+                                  <td className="p-4 font-bold text-gray-600">{user.id}</td>
+                                  <td className="p-4 font-bold uppercase">{user.name}</td>
+                                  <td className="p-4">
+                                     <span className={`px-2 py-0.5 rounded-sm ${
+                                       user.standing === 'Honored' ? 'bg-green-500/20 text-green-400' :
+                                       user.standing === 'Wanted' ? 'bg-red-500/20 text-red-500 animate-pulse' :
+                                       user.standing === 'Suspect' ? 'bg-yellow-500/20 text-yellow-500' : 
+                                       'bg-gray-500/20 text-gray-500'
+                                     }`}>
+                                       {user.standing}
+                                     </span>
+                                  </td>
+                                  <td className="p-4 uppercase tracking-tighter text-gray-400">{user.faction}</td>
+                                  <td className="p-4">
+                                     <div className="flex items-center gap-2">
+                                        <div className={`w-1.5 h-1.5 rounded-full ${user.voice === 'Connected' ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                        {user.voice}
+                                     </div>
+                                  </td>
+                               </tr>
+                             ))}
+                          </tbody>
+                       </table>
+                    </div>
+                 </div>
+
+                 {/* Command Tools */}
+                 <div className="bg-black gta-border p-8">
+                    <h3 className="font-display text-2xl uppercase mb-8 flex items-center gap-3">
+                       <Sliders className="text-gta-yellow" size={24} /> QUICK COMMANDS
+                    </h3>
+                    <div className="space-y-4">
+                       {[
+                         { label: 'Voice Enforcements', active: true },
+                         { label: 'Global XP Boost', active: true },
+                         { label: 'Maintenance Mode', active: false },
+                       ].map((tool, i) => (
+                         <div key={i} className="flex items-center justify-between p-4 bg-white/5 group border-l-4 border-transparent hover:border-gta-yellow transition-all">
+                            <div className="font-display text-sm uppercase group-hover:text-gta-yellow transition-colors">{tool.label}</div>
+                            <div className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${tool.active ? 'bg-gta-yellow' : 'bg-gray-700'}`}>
+                               <div className={`absolute top-0.5 w-4 h-4 bg-black transition-all ${tool.active ? 'right-0.5' : 'left-0.5'}`}></div>
+                            </div>
+                         </div>
+                       ))}
+                       <button className="w-full gta-button py-2 text-xs mt-4">EMERGENCY REBOOT</button>
+                    </div>
+                 </div>
               </div>
-           </div>
+
+              {/* Player Flow Graph */}
+              <div className="bg-black gta-border p-8">
+                  <h3 className="font-display text-2xl uppercase mb-8 flex items-center gap-3">
+                     <BarChart3 className="text-gta-yellow" /> POPULATION FLOW
+                  </h3>
+                  <div className="h-[250px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={graphData}>
+                        <defs>
+                          <linearGradient id="colorPlayers" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#FBFF00" stopOpacity={0.3}/>
+                            <stop offset="95%" stopColor="#FBFF00" stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                        <XAxis dataKey="time" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ backgroundColor: '#000', border: '2px solid #FBFF00', borderRadius: '0px' }} />
+                        <Area type="monotone" dataKey="players" stroke="#FBFF00" strokeWidth={3} fillOpacity={1} fill="url(#colorPlayers)" />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'USERS' && canAccess('USERS') && (
+            <motion.div key="users" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+               <div className="bg-black gta-border p-8 overflow-hidden">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
+                    <h3 className="font-display text-3xl uppercase flex items-center gap-3">
+                       <Users className="text-gta-yellow" size={28} /> CITIZEN ADMINISTRATION
+                    </h3>
+                  </div>
+                  <div className="overflow-x-auto -mx-8 px-8">
+                    <table className="w-full text-left font-mono text-xs min-w-[800px]">
+                       <thead>
+                          <tr className="border-b-2 border-white/10 bg-white/5 uppercase text-gray-500 tracking-widest text-[10px]">
+                             <th className="p-4">CITIZEN</th>
+                             <th className="p-4">CURRENT RANK</th>
+                             <th className="p-4">ACTIONS</th>
+                             <th className="p-4 text-right">COMMANDS</th>
+                          </tr>
+                       </thead>
+                       <tbody className="divide-y divide-white/5">
+                          {players.map((p) => (
+                            <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                               <td className="p-4">
+                                  <div className="flex items-center gap-3">
+                                     <div className="w-8 h-8 bg-gta-yellow/10 flex items-center justify-center border border-gta-yellow/20">
+                                        <Users size={16} className="text-gta-yellow" />
+                                     </div>
+                                     <div>
+                                        <div className="font-bold uppercase text-sm">{p.name}</div>
+                                        <div className="text-[10px] text-gray-600 font-bold">{p.id}</div>
+                                     </div>
+                                  </div>
+                               </td>
+                               <td className="p-4">
+                                  <span className={`px-3 py-1 font-bold text-[10px] uppercase border ${
+                                   p.rank === UserRole.ADMIN ? 'border-red-500/50 text-red-500' :
+                                   p.rank === UserRole.MODERATOR ? 'border-gta-yellow/50 text-gta-yellow' :
+                                   'border-gray-500/50 text-gray-500'
+                                  }`}>
+                                     {p.rank}
+                                  </span>
+                               </td>
+                               <td className="p-4">
+                                  <div className="flex gap-2">
+                                    {(Object.values(UserRole) as UserRole[]).map(role => (
+                                      <button 
+                                        key={role}
+                                        onClick={() => changePlayerRole(p.id, role)}
+                                        disabled={p.id === '#0001'}
+                                        className={`px-2 py-1 text-[8px] font-bold uppercase transition-all ${
+                                          p.rank === role ? 'bg-white text-black' : 'bg-white/5 text-gray-500 hover:text-white'
+                                        } disabled:opacity-30`}
+                                      >
+                                        SET {role}
+                                      </button>
+                                    ))}
+                                  </div>
+                               </td>
+                               <td className="p-4 text-right">
+                                  <div className="flex justify-end gap-3 text-gray-400">
+                                     <button onClick={() => revokeRole(p.id)} className="hover:text-red-500"><Trash2 size={16} /></button>
+                                     <button className="hover:text-gta-yellow"><History size={16} /></button>
+                                  </div>
+                               </td>
+                            </tr>
+                          ))}
+                       </tbody>
+                    </table>
+                  </div>
+               </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'LOGS' && canAccess('LOGS') && (
+            <motion.div key="logs" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
+               <div className="bg-black gta-border p-8">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                    <h3 className="font-display text-2xl uppercase flex items-center gap-3">
+                       <ShieldAlert className="text-gta-yellow" /> MODERATION LOGS
+                    </h3>
+                    <div className="flex gap-2">
+                      <select value={modFilter} onChange={(e) => setModFilter(e.target.value)} className="bg-black border border-white/10 text-[10px] font-bold uppercase p-1">
+                        <option value="ALL">ALL TYPES</option>
+                        <option value="BAN">BAN</option>
+                        <option value="KICK">KICK</option>
+                      </select>
+                      <button onClick={() => setModSortOrder(p => p === "NEWEST" ? "OLDEST" : "NEWEST")} className="bg-black border border-white/10 text-[10px] uppercase p-1 px-2">
+                        {modSortOrder}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                     {filteredModLogs.map((log) => (
+                       <div key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/5 border border-white/10 gap-4">
+                          <div className="flex items-center gap-4">
+                             <div className={`${log.color}`}><log.icon size={20} /></div>
+                             <div>
+                                <div className="flex items-center gap-2">
+                                   <span className={`font-bold uppercase text-[10px] ${log.color}`}>{log.action}</span>
+                                   <span className="text-white font-display text-sm uppercase">{log.target}</span>
+                                </div>
+                                <div className="text-[10px] text-gray-500 font-bold uppercase">BY {log.moderator}</div>
+                             </div>
+                          </div>
+                          <div className="text-gray-500 font-mono text-[10px] text-right">{new Date(log.time).toLocaleString()}</div>
+                       </div>
+                     ))}
+                  </div>
+               </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'NOTIFICATIONS' && (
+            <motion.div key="notifications" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+               <div className="bg-black gta-border p-8">
+                  <div className="flex justify-between items-center mb-8">
+                    <h3 className="font-display text-2xl uppercase flex items-center gap-3">
+                       <Zap className="text-gta-yellow" /> ADMIN NOTIFICATIONS
+                    </h3>
+                    <button onClick={clearNotifications} className="text-[10px] font-bold uppercase text-red-500 hover:underline">
+                      CLEAR ALL
+                    </button>
+                  </div>
+                  <div className="space-y-4">
+                    {notifications.map(n => (
+                      <div key={n.id} className={`p-4 bg-white/5 border-l-4 ${n.priority === 'HIGH' ? 'border-red-600' : 'border-gta-yellow'} hover:bg-white/10 transition-all`}>
+                        <div className="flex justify-between items-start mb-1">
+                          <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded ${n.priority === 'HIGH' ? 'bg-red-600' : 'bg-gta-yellow text-black'}`}>
+                            {n.type} • {n.priority}
+                          </span>
+                          <span className="text-[8px] text-gray-600 font-mono">{new Date(n.time).toLocaleString()}</span>
+                        </div>
+                        <h4 className="font-display text-xl uppercase mb-1">{n.title}</h4>
+                        <p className="text-xs text-gray-400 font-medium">{n.message}</p>
+                      </div>
+                    ))}
+                    {notifications.length === 0 && (
+                      <div className="text-center py-16 opacity-30 grayscale">
+                        <Archive size={64} className="mx-auto mb-4" />
+                        <div className="font-display text-2xl uppercase">INBOX EMPTY</div>
+                        <p className="text-[10px] font-bold tracking-widest">Awaiting central authority intel...</p>
+                      </div>
+                    )}
+                  </div>
+               </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'GIVEAWAYS' && canAccess('GIVEAWAYS') && (
+            <motion.div key="giveaways" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+               <div className="bg-gta-yellow p-8 gta-border text-black">
+                 <h3 className="font-display text-2xl uppercase mb-6">LOOT ADMINISTRATION</h3>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <button className="bg-black text-white p-4 font-display text-lg uppercase skew-x-[-10deg] flex items-center justify-center gap-2">
+                      <Plus size={20} /> CREATE DROP
+                    </button>
+                    <button className="bg-black text-white p-4 font-display text-lg uppercase skew-x-[-10deg] flex items-center justify-center gap-2">
+                       <FileText size={20} /> WINNER LOGS
+                    </button>
+                 </div>
+               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+const LoginPage = ({ onPageChange }: { onPageChange: (p: string) => void }) => {
+  return (
+    <div className="pt-24 min-h-screen flex items-center justify-center px-4">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-gta-dark max-w-md w-full p-10 gta-border-white relative"
+      >
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 bg-gta-yellow text-black flex items-center justify-center mx-auto mb-6 gta-skew">
+            <Settings size={32} />
+          </div>
+          <h2 className="font-display text-4xl uppercase gta-skew tracking-tighter">CENTRAL LOGIN</h2>
+          <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mt-2">Authorized Personnel Only</p>
+        </div>
+
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onPageChange('home'); }}>
+          <div>
+            <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Username / Email</label>
+            <input 
+              type="text" 
+              placeholder="ENTER CREDENTIALS..."
+              className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Pass-Code</label>
+            <input 
+              type="password" 
+              placeholder="••••••••"
+              className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
+            />
+          </div>
+
+          <div className="flex items-center justify-between py-2">
+            <button 
+              type="button"
+              onClick={() => onPageChange('forgot-password')}
+              className="text-[10px] font-bold text-gray-500 uppercase hover:text-gta-yellow transition-colors"
+            >
+              Lost Credential?
+            </button>
+            <button 
+              type="button"
+              onClick={() => onPageChange('register')}
+              className="text-[10px] font-bold text-gta-yellow uppercase hover:underline transition-colors"
+            >
+              Request Access
+            </button>
+          </div>
+
+          <button type="submit" className="gta-button w-full py-4 text-xl">
+            INITIALIZE SESSION
+          </button>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+const RegisterPage = ({ onPageChange }: { onPageChange: (p: string) => void }) => {
+  return (
+    <div className="pt-24 min-h-screen flex items-center justify-center px-4">
+      <motion.div 
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        className="bg-gta-dark max-w-2xl w-full p-10 gta-border-white relative"
+      >
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 bg-gta-yellow text-black flex items-center justify-center mx-auto mb-6 gta-skew">
+            <Users size={32} />
+          </div>
+          <h2 className="font-display text-4xl uppercase gta-skew tracking-tighter">CITIZEN ENROLLMENT</h2>
+          <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mt-2">Request Identification in the Territory</p>
+        </div>
+
+        <form className="grid md:grid-cols-2 gap-6" onSubmit={(e) => { e.preventDefault(); onPageChange('login'); }}>
+          <div className="space-y-4">
+            <h3 className="text-xs font-bold text-gta-yellow uppercase border-b border-gta-yellow/20 pb-1">ACCOUNT DATA</h3>
+            <div>
+              <label className="text-[10px] text-gray-500 font-bold uppercase mb-1 block">Username</label>
+              <input type="text" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+            </div>
+            <div>
+              <label className="text-[10px] text-gray-500 font-bold uppercase mb-1 block">Email Intelligence</label>
+              <input type="email" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+            </div>
+            <div>
+              <label className="text-[10px] text-gray-500 font-bold uppercase mb-1 block">Pass-Code</label>
+              <input type="password" placeholder="••••••••" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-xs font-bold text-gta-yellow uppercase border-b border-gta-yellow/20 pb-1">IDENTITY INTEL</h3>
+            <div>
+              <label className="text-[10px] text-gray-500 font-bold uppercase mb-1 block">Character Full Name</label>
+              <input type="text" placeholder="John_Doe" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+            </div>
+            <div>
+              <label className="text-[10px] text-gray-500 font-bold uppercase mb-1 block">Origin City</label>
+              <select className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none">
+                <option>LOS SANTOS</option>
+                <option>SAN FIERRO</option>
+                <option>LAS VENTURAS</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] text-gray-500 font-bold uppercase mb-1 block">Referral Intel</label>
+              <input type="text" placeholder="Who recruited you?" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+            </div>
+          </div>
+
+          <div className="md:col-span-2 mt-4 space-y-4">
+            <div className="flex items-center gap-3 bg-white/5 p-4 border border-white/10">
+              <input type="checkbox" id="terms" className="w-4 h-4 accent-gta-yellow" required />
+              <label htmlFor="terms" className="text-[10px] font-bold text-gray-400 uppercase leading-tight">
+                I ACKNOWLEDGE THE TERRITORY RULES AND CONSENT TO VOICE MONITORING FOR ROLEPLAY INTEGRITY.
+              </label>
+            </div>
+            <button type="submit" className="gta-button w-full py-4 text-xl">
+              SUBMIT APPLICATION
+            </button>
+            <p className="text-center text-[10px] font-bold text-gray-500 uppercase">
+              Already Identified? <button type="button" onClick={() => onPageChange('login')} className="text-gta-yellow hover:underline">Access Command</button>
+            </p>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+const ForgotPasswordPage = ({ onPageChange }: { onPageChange: (p: string) => void }) => {
+  return (
+    <div className="pt-24 min-h-screen flex items-center justify-center px-4">
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="bg-black max-w-md w-full p-10 gta-border-white relative"
+      >
+        <div className="text-center mb-8">
+           <div className="w-16 h-16 bg-red-600 text-white flex items-center justify-center mx-auto mb-6 gta-skew">
+            <ShieldAlert size={32} />
+          </div>
+          <h2 className="font-display text-4xl uppercase gta-skew tracking-tighter text-red-500">LOST CREDENTIAL</h2>
+          <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mt-2">Initiate Recovery Transmission</p>
+        </div>
+
+        <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); onPageChange('reset-password'); }}>
+          <div>
+            <label className="text-[10px] text-gray-400 font-bold uppercase mb-1 block">Registered Intelligence Email</label>
+            <input 
+              type="email" 
+              placeholder="AGENT@DOMAIN.COM"
+              className="w-full bg-white/5 border-2 border-white/10 p-3 font-mono text-white focus:border-red-500 outline-none transition-colors"
+              required
+            />
+          </div>
+
+          <button type="submit" className="w-full bg-red-600 text-white py-4 font-display text-xl uppercase gta-skew hover:bg-white hover:text-red-600 transition-all">
+            TRANSMIT RESET LINK
+          </button>
+          
+          <button 
+            type="button"
+            onClick={() => onPageChange('login')}
+            className="w-full text-[10px] font-bold text-gray-500 uppercase hover:text-white transition-colors"
+          >
+            Return to Command Center
+          </button>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+const ResetPasswordPage = ({ onPageChange }: { onPageChange: (p: string) => void }) => {
+  return (
+    <div className="pt-24 min-h-screen flex items-center justify-center px-4">
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-gta-dark max-w-md w-full p-10 gta-border-white relative"
+      >
+        <div className="text-center mb-8">
+           <div className="w-16 h-16 bg-green-600 text-white flex items-center justify-center mx-auto mb-6 gta-skew">
+            <Zap size={32} />
+          </div>
+          <h2 className="font-display text-4xl uppercase gta-skew tracking-tighter">NEW PASS-CODE</h2>
+          <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mt-2">Re-Securing your Identity</p>
+        </div>
+
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onPageChange('login'); }}>
+          <div>
+            <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Enter New Pass-Code</label>
+            <input type="password" placeholder="••••••••" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+          </div>
+          <div>
+            <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Confirm Pass-Code</label>
+            <input type="password" placeholder="••••••••" className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none" />
+          </div>
+
+          <button type="submit" className="gta-button w-full py-4 text-xl mt-4">
+            UPDATE SECURITY
+          </button>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+const ProfilePage = () => {
+  const [stats] = useState([
+    { label: 'REPUTATION', value: '4.8k', color: 'text-gta-yellow' },
+    { label: 'CASH', value: '$1.2M', color: 'text-green-500' },
+    { label: 'KILLS', value: '142', color: 'text-red-500' },
+    { label: 'PLAYTIME', value: '245H', color: 'text-blue-400' },
+  ]);
+
+  const [dossier] = useState([
+    { key: 'CITIZEN ID', val: '#4201' },
+    { key: 'CHARACTER', val: 'CJ_Johnson' },
+    { key: 'STANDING', val: 'HONORED' },
+    { key: 'FACTION', val: 'GROVE STREET' },
+    { key: 'ORIGIN', val: 'LOS SANTOS' },
+    { key: 'RANK', val: 'KINGPIN' },
+  ]);
+
+  return (
+    <div className="pt-24 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 pb-24">
+        <div className="flex flex-col md:flex-row gap-12">
+          {/* Sidebar / Avatar */}
+          <div className="md:w-1/3 lg:w-1/4">
+             <div className="bg-black gta-border p-6 mb-8 text-center">
+                <div className="aspect-square bg-gta-yellow/10 border-4 border-gta-yellow flex items-center justify-center mb-6 relative group overflow-hidden">
+                   <Users size={120} className="text-gta-yellow opacity-40 group-hover:scale-110 transition-transform" />
+                   <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-60"></div>
+                   <div className="absolute bottom-4 left-0 w-full">
+                      <span className="font-display text-2xl uppercase shadow-black drop-shadow-lg">CJ_Johnson</span>
+                   </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                   <button className="bg-white/5 border border-white/10 p-2 text-[8px] font-bold uppercase hover:bg-white hover:text-black transition-all">EDIT PHOTO</button>
+                   <button className="bg-white/5 border border-white/10 p-2 text-[8px] font-bold uppercase hover:bg-white hover:text-black transition-all">SETTINGS</button>
+                </div>
+             </div>
+
+             <div className="bg-black gta-border p-6">
+                <h3 className="text-xs font-bold text-gta-yellow uppercase mb-4 flex items-center gap-2">
+                  <ShieldAlert size={14} /> SECURITY STATUS
+                </h3>
+                <div className="space-y-3">
+                   <div className="flex justify-between items-center bg-green-600/10 p-2 border border-green-600/30">
+                      <span className="text-[10px] font-bold uppercase text-green-500">2FA ENCRYPTED</span>
+                      <Zap size={12} className="text-green-500" />
+                   </div>
+                   <div className="flex justify-between items-center bg-white/5 p-2 border border-white/10 opacity-50">
+                      <span className="text-[10px] font-bold uppercase text-gray-500">EMAIL VERIFIED</span>
+                      <Clock size={12} className="text-gray-500" />
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          {/* Main Content */}
+          <div className="flex-1">
+             <div className="bg-black gta-border p-8 mb-8 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-5">
+                   <Trophy size={200} />
+                </div>
+                <h3 className="font-display text-4xl uppercase mb-8 flex items-center gap-3 relative z-10">
+                   <FileText size={32} className="text-gta-yellow" /> CITIZEN DOSSIER
+                </h3>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10">
+                   {dossier.map(d => (
+                     <div key={d.key} className="border-b border-white/10 pb-2">
+                        <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">{d.key}</div>
+                        <div className="font-display text-2xl uppercase">{d.val}</div>
+                     </div>
+                   ))}
+                </div>
+             </div>
+
+             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                {stats.map(s => (
+                  <div key={s.label} className="bg-black gta-border p-6 hover:bg-white/5 transition-all">
+                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-2">{s.label}</div>
+                    <div className={`font-display text-4xl ${s.color}`}>{s.value}</div>
+                  </div>
+                ))}
+             </div>
+
+             <div className="bg-black gta-border p-8">
+                <h3 className="font-display text-2xl uppercase mb-6 flex items-center gap-2">
+                  <Archive size={24} className="text-gta-yellow" /> RECENT MANIFESTS
+                </h3>
+                <div className="space-y-4">
+                   {[
+                     { event: 'BANK HEIST', date: '2026-05-02', result: 'SUCCESS', xp: '+450' },
+                     { event: 'GIVEAWAY ENTRY', date: '2026-04-30', result: 'ENTERED', xp: '0' },
+                     { event: 'STREET RACE', date: '2026-04-28', result: '2nd PLACE', xp: '+200' },
+                   ].map((log, i) => (
+                     <div key={i} className="flex items-center justify-between p-4 bg-white/5 border border-white/10 hover:border-gta-yellow transition-all group">
+                        <div className="flex items-center gap-4">
+                           <div className="w-10 h-10 bg-gta-yellow/10 flex items-center justify-center border border-gta-yellow/20 group-hover:bg-gta-yellow group-hover:text-black transition-colors">
+                              <Zap size={18} />
+                           </div>
+                           <div>
+                              <div className="font-display text-lg uppercase">{log.event}</div>
+                              <div className="text-[10px] text-gray-500 font-bold uppercase">{log.date}</div>
+                           </div>
+                        </div>
+                        <div className="text-right">
+                           <div className="font-bold text-green-500 text-xs">{log.xp} XP</div>
+                           <div className="text-[10px] text-gray-400 font-bold uppercase">{log.result}</div>
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </div>
+          </div>
         </div>
       </div>
     </div>
@@ -627,7 +1336,21 @@ const GiveawayPage = ({ userRole }: { userRole: UserRole }) => {
                    <h2 className="font-display text-4xl uppercase mb-4">HOST APPLICATION</h2>
                    <p className="text-gray-400 font-bold uppercase text-xs tracking-widest mb-12">Want to give back to the community? Fill out the requisition.</p>
                    
-                   <div className="space-y-4 text-left">
+                    <form onSubmit={async (e) => {
+                      e.preventDefault();
+                      const prize = (e.currentTarget.elements[0] as HTMLInputElement).value;
+                      try {
+                        const res = await fetch('/api/giveaways/apply', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ prize })
+                        });
+                        if (res.ok) {
+                          setShowApply(false);
+                          alert("REQUISITION TRANSMITTED");
+                        }
+                      } catch (err) { console.error(err); }
+                    }} className="space-y-4 text-left">
                       <div className="space-y-1">
                         <label className="text-[10px] text-gta-yellow font-bold uppercase">Prize Details</label>
                         <input className="w-full bg-black border-2 border-white/10 p-3 outline-none focus:border-gta-yellow" placeholder="What are you giving away?" />
@@ -636,8 +1359,8 @@ const GiveawayPage = ({ userRole }: { userRole: UserRole }) => {
                         <label className="text-[10px] text-gta-yellow font-bold uppercase">Why host?</label>
                         <textarea className="w-full bg-black border-2 border-white/10 p-3 outline-none focus:border-gta-yellow h-24" placeholder="Briefly explain your intent"></textarea>
                       </div>
-                      <button className="gta-button w-full mt-8">SUBMIT REQUISITION</button>
-                   </div>
+                      <button type="submit" className="gta-button w-full mt-8">SUBMIT REQUISITION</button>
+                    </form>
                 </div>
              </div>
           </div>
@@ -747,12 +1470,36 @@ const IPSection = () => {
              <p className="text-xl font-medium mb-8">
                 Join 150+ players currently dominating the territory. High performance, zero lag, full voice support.
              </p>
-             <div className="relative group">
-                <div onClick={copyToClipboard} className="bg-black text-white p-4 font-mono text-lg flex items-center justify-between cursor-pointer border-4 border-black hover:bg-white hover:text-black transition-all">
-                  <span>{serverIP}</span>
-                  <Copy size={20} className={copied ? "text-green-500" : "text-gray-400"} />
-                </div>
-                {copied && <span className="absolute -top-8 left-0 text-sm font-bold uppercase">Copied to clipboard!</span>}
+             <div className="relative group max-w-sm">
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={copyToClipboard} 
+                  className="bg-black text-white p-4 font-mono text-lg flex items-center justify-between cursor-pointer border-4 border-black hover:bg-white hover:text-black transition-all group/ip"
+                >
+                  <span className="truncate">{serverIP}</span>
+                  <div className="flex items-center gap-2">
+                    <Copy size={20} className={copied ? "text-gta-yellow" : "text-gray-400 group-hover/ip:text-black"} />
+                  </div>
+                </motion.div>
+                
+                <AnimatePresence>
+                  {copied && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      className="absolute -top-12 left-1/2 -translate-x-1/2 bg-black text-white px-4 py-2 text-[10px] font-bold uppercase gta-skew border border-white/20 whitespace-nowrap shadow-2xl z-50 shadow-black"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Zap size={10} className="text-gta-yellow fill-gta-yellow" />
+                        IP COPIED TO CLIPBOARD
+                      </div>
+                      {/* Arrow */}
+                      <div className="absolute bottom-[-5px] left-1/2 -translate-x-1/2 w-2 h-2 bg-black rotate-45 border-r border-b border-white/20"></div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
              </div>
           </div>
           
@@ -1113,78 +1860,157 @@ const EventRecaps = () => {
   );
 };
 
-const VideoGallery = () => (
-  <section id="cinematics" className="py-24 bg-black relative overflow-hidden">
-    {/* Decorative halftone pattern */}
-    <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+const VideoGallery = () => {
+  const clips = [
+    { 
+      id: 1,
+      title: "GONNSEN TERRITORY v2.5: THE AWAKENING", 
+      desc: "Watch the official trailer for our biggest update yet. Custom assets, new factions, and fully integrated voice depth.",
+      duration: "02:15", 
+      views: "45K", 
+      img: "https://images.unsplash.com/photo-1533107862482-0e6974b06bec?q=80&w=2670&auto=format&fit=crop",
+      tag: "OFFICIAL TRAILER"
+    },
+    { 
+      id: 2,
+      title: "Insane Stunt Montage", 
+      desc: "The community's best gravity-defying moments captured in cinematic 4K.",
+      duration: "03:45", 
+      views: "12K", 
+      img: "https://images.unsplash.com/photo-1542382212-321271165a6a?q=80&w=2670&auto=format&fit=crop",
+      tag: "COMMUNITY STUNTS"
+    },
+    { 
+      id: 3,
+      title: "Faction War Highlights", 
+      desc: "Intense territorial disputes and tactical voice coordination in action.",
+      duration: "12:12", 
+      views: "8.5K", 
+      img: "https://images.unsplash.com/photo-1510511459019-5dee9954ff92?q=80&w=2670&auto=format&fit=crop",
+      tag: "WAR LOGS"
+    },
+    { 
+      id: 4,
+      title: "Server Tour 2026", 
+      desc: "Explore the new districts and social hubs added in the last expansion.",
+      duration: "08:20", 
+      views: "24K", 
+      img: "https://images.unsplash.com/photo-1593305841991-05c297ba4575?q=80&w=2671&auto=format&fit=crop",
+      tag: "EXPLORATION"
+    },
+  ];
 
-    <div className="max-w-7xl mx-auto px-4 relative z-10">
-      <div className="flex items-center gap-4 mb-16">
-        <Play className="text-gta-yellow" size={40} fill="currentColor" />
-        <div>
-          <h3 className="font-display text-5xl uppercase skew-x-[-10deg] leading-none mb-2">TERRITORY CINEMATICS</h3>
-          <p className="text-gray-500 font-bold uppercase tracking-[0.2em] text-xs">Official Trailers & Community Highlights</p>
-        </div>
-      </div>
+  const [activeVideo, setActiveVideo] = useState(clips[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Main Featured Video */}
-        <div className="lg:col-span-2 group relative bg-gta-dark gta-border overflow-hidden aspect-video">
-          <img 
-            src="https://images.unsplash.com/photo-1533107862482-0e6974b06bec?q=80&w=2670&auto=format&fit=crop" 
-            alt="Main Trailer" 
-            className="w-full h-full object-cover opacity-50 group-hover:scale-105 transition-transform duration-1000"
-            referrerPolicy="no-referrer"
-          />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <motion.button 
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="w-24 h-24 bg-gta-yellow text-black rounded-full flex items-center justify-center gta-border shadow-[0_0_50px_rgba(255,184,0,0.3)]"
-            >
-              <Play size={40} fill="black" className="ml-2" />
-            </motion.button>
+  return (
+    <section id="cinematics" className="py-24 bg-black relative overflow-hidden">
+      {/* Decorative halftone pattern */}
+      <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+
+      <div className="max-w-7xl mx-auto px-4 relative z-10">
+        <div className="flex items-center gap-4 mb-16">
+          <Play className="text-gta-yellow" size={40} fill="currentColor" />
+          <div>
+            <h3 className="font-display text-5xl uppercase skew-x-[-10deg] leading-none mb-2">TERRITORY CINEMATICS</h3>
+            <p className="text-gray-500 font-bold uppercase tracking-[0.2em] text-xs">Official Trailers & Community Highlights</p>
           </div>
-          <div className="absolute bottom-0 left-0 w-full p-8 bg-gradient-to-t from-black to-transparent">
-             <div className="inline-block bg-gta-accent text-white px-3 py-1 text-xs font-bold uppercase mb-4 gta-skew">
-                FEATURED TRAILER
-             </div>
-             <h4 className="font-display text-4xl uppercase gta-skew mb-2">GONNSEN TERRITORY v2.5: THE AWAKENING</h4>
-             <p className="text-gray-400 font-medium">Watch the official trailer for our biggest update yet. Custom assets, new factions, and fully integrated voice depth.</p>
-          </div>
         </div>
 
-        {/* Sidebar Clips */}
-        <div className="space-y-6">
-          {[
-            { title: "Insane Stunt Montage", duration: "03:45", views: "12K", img: "https://images.unsplash.com/photo-1542382212-321271165a6a?q=80&w=2670&auto=format&fit=crop" },
-            { title: "Faction War Highlights", duration: "12:12", views: "8.5K", img: "https://images.unsplash.com/photo-1510511459019-5dee9954ff92?q=80&w=2670&auto=format&fit=crop" },
-            { title: "Server Tour 2026", duration: "08:20", views: "24K", img: "https://images.unsplash.com/photo-1593305841991-05c297ba4575?q=80&w=2671&auto=format&fit=crop" },
-          ].map((clip, i) => (
-            <div key={i} className="group flex gap-4 bg-white/5 p-3 hover:bg-white/10 transition-all gta-border-white/10 border-white/5 border cursor-pointer">
-              <div className="relative w-32 h-20 flex-shrink-0 overflow-hidden bg-black">
-                <img src={clip.img} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={clip.title} referrerPolicy="no-referrer" />
-                <span className="absolute bottom-1 right-1 bg-black/80 text-[10px] font-mono px-1 border border-white/20">{clip.duration}</span>
-              </div>
-              <div className="flex flex-col justify-center">
-                <h5 className="font-display text-sm uppercase leading-tight mb-1 group-hover:text-gta-yellow transition-colors">{clip.title}</h5>
-                <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">{clip.views} VIEWS</div>
-              </div>
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Main Featured Video */}
+          <div className="lg:col-span-2 group relative bg-gta-dark gta-border overflow-hidden aspect-video">
+            <AnimatePresence mode="wait">
+              <motion.img 
+                key={activeVideo.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5 }}
+                exit={{ opacity: 0 }}
+                src={activeVideo.img} 
+                alt={activeVideo.title} 
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+                referrerPolicy="no-referrer"
+              />
+            </AnimatePresence>
+            
+            <div className="absolute inset-0 flex items-center justify-center">
+              <motion.button 
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setIsPlaying(!isPlaying)}
+                className="w-24 h-24 bg-gta-yellow text-black rounded-full flex items-center justify-center gta-border shadow-[0_0_50px_rgba(255,184,0,0.3)] z-20"
+              >
+                {isPlaying ? <X size={40} /> : <Play size={40} fill="black" className="ml-2" />}
+              </motion.button>
+              
+              {isPlaying && (
+                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center p-8 text-center z-10">
+                  <div className="w-16 h-16 border-4 border-gta-yellow border-t-transparent rounded-full animate-spin mb-4"></div>
+                  <h5 className="font-display text-2xl gta-yellow">ENCRYPTING STREAM...</h5>
+                  <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest mt-2">Loading tactical footage from central database</p>
+                </div>
+              )}
             </div>
-          ))}
-          
-          <div className="bg-gta-yellow p-6 gta-border mt-8">
-            <h5 className="text-black font-display text-xl uppercase mb-2">SUBMIT YOUR CLIPS</h5>
-            <p className="text-black/70 text-xs font-bold uppercase leading-tight mb-4">Are you a lead creator? Submit your highlights to be featured on the main page.</p>
-            <a href="https://discord.gg/gonnsenterritory" className="inline-block bg-black text-white px-4 py-2 font-display text-sm uppercase gta-skew hover:bg-white hover:text-black transition-all">
-              OPEN TICKET
-            </a>
+
+            <div className="absolute bottom-0 left-0 w-full p-8 bg-gradient-to-t from-black to-transparent">
+               <div className="inline-block bg-gta-accent text-white px-3 py-1 text-xs font-bold uppercase mb-4 gta-skew">
+                  {activeVideo.id === 1 ? 'FEATURED TRAILER' : activeVideo.tag}
+               </div>
+               <h4 className="font-display text-4xl uppercase gta-skew mb-2">{activeVideo.title}</h4>
+               <p className="text-gray-400 font-medium">{activeVideo.desc}</p>
+            </div>
+          </div>
+
+          {/* Sidebar Clips */}
+          <div className="space-y-6">
+            <div className="max-h-[600px] overflow-y-auto pr-2 custom-scrollbar space-y-4">
+              {clips.map((clip) => (
+                <div 
+                  key={clip.id} 
+                  onClick={() => {
+                    setActiveVideo(clip);
+                    setIsPlaying(false);
+                  }}
+                  className={`group flex gap-4 p-3 transition-all gta-border border-2 cursor-pointer ${
+                    activeVideo.id === clip.id 
+                    ? 'bg-white/10 border-gta-yellow' 
+                    : 'bg-white/5 border-transparent hover:bg-white/10'
+                  }`}
+                >
+                  <div className="relative w-32 h-20 flex-shrink-0 overflow-hidden bg-black">
+                    <img src={clip.img} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={clip.title} referrerPolicy="no-referrer" />
+                    <span className="absolute bottom-1 right-1 bg-black/80 text-[10px] font-mono px-1 border border-white/20">{clip.duration}</span>
+                    {activeVideo.id === clip.id && (
+                      <div className="absolute top-1 right-1">
+                        <div className="flex gap-0.5">
+                           {[1, 2, 3].map(i => (
+                             <div key={i} className={`w-1 bg-gta-yellow rounded-full animate-[bounce_1s_infinite]`} style={{ animationDelay: `${i*0.2}s` }}></div>
+                           ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col justify-center">
+                    <h5 className={`font-display text-sm uppercase leading-tight mb-1 transition-colors ${activeVideo.id === clip.id ? 'text-gta-yellow' : 'group-hover:text-gta-yellow'}`}>{clip.title}</h5>
+                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">{clip.views} VIEWS</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="bg-gta-yellow p-6 gta-border mt-4">
+              <h5 className="text-black font-display text-xl uppercase mb-2">SUBMIT YOUR CLIPS</h5>
+              <p className="text-black/70 text-xs font-bold uppercase leading-tight mb-4">Are you a lead creator? Submit your highlights to be featured on the main page.</p>
+              <a href="https://discord.gg/gonnsenterritory" className="inline-block bg-black text-white px-4 py-2 font-display text-sm uppercase gta-skew hover:bg-white hover:text-black transition-all">
+                OPEN TICKET
+              </a>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const Advertising = () => (
   <section className="py-20 bg-black border-y-2 border-white/10">
@@ -1257,6 +2083,12 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [theme, setTheme] = useState('dark');
   const [userRole, setUserRole] = useState<UserRole>(UserRole.MEMBER);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    console.log("GLOBAL SEARCH TRIGGERED:", query);
+  };
 
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
 
@@ -1269,6 +2101,7 @@ export default function App() {
         toggleTheme={toggleTheme} 
         userRole={userRole}
         setUserRole={setUserRole}
+        onSearch={handleSearch}
       />
 
       <AnimatePresence mode="wait">
@@ -1297,9 +2130,9 @@ export default function App() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
           >
-            <AdminDashboard />
+            <AdminDashboard userRole={userRole} />
           </motion.div>
-        ) : (
+        ) : currentPage === 'giveaway' ? (
           <motion.div
             key="giveaway"
             initial={{ opacity: 0, y: 10 }}
@@ -1308,7 +2141,52 @@ export default function App() {
           >
             <GiveawayPage userRole={userRole} />
           </motion.div>
-        )}
+        ) : currentPage === 'login' ? (
+          <motion.div
+            key="login"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <LoginPage onPageChange={setCurrentPage} />
+          </motion.div>
+        ) : currentPage === 'register' ? (
+          <motion.div
+            key="register"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <RegisterPage onPageChange={setCurrentPage} />
+          </motion.div>
+        ) : currentPage === 'forgot-password' ? (
+          <motion.div
+            key="forgot-password"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <ForgotPasswordPage onPageChange={setCurrentPage} />
+          </motion.div>
+        ) : currentPage === 'reset-password' ? (
+          <motion.div
+            key="reset-password"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <ResetPasswordPage onPageChange={setCurrentPage} />
+          </motion.div>
+        ) : currentPage === 'profile' ? (
+          <motion.div
+            key="profile"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+          >
+            <ProfilePage />
+          </motion.div>
+        ) : null}
       </AnimatePresence>
 
       <Footer />
