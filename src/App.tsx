@@ -1,5 +1,93 @@
 import { motion, AnimatePresence, useInView } from "motion/react";
-import { ExternalLink, Copy, Users, ShoppingBag, Trophy, Megaphone, Calendar, Twitter, Instagram, Youtube, Clock, Zap, Play, X, ArrowUpDown, MessageSquare, Gift, Settings, ChevronRight, Moon, Sun, Plus, FileText, RefreshCw, Archive, Sliders, Trash2, History, ShieldAlert, UserMinus, VolumeX, BarChart3 } from "lucide-react";
+import { ExternalLink, Copy, Users, ShoppingBag, Trophy, Megaphone, Calendar, Twitter, Instagram, Youtube, Clock, Zap, Play, X, ArrowUpDown, MessageSquare, Gift, Settings, ChevronRight, Moon, Sun, Plus, FileText, RefreshCw, Archive, Sliders, Trash2, History, ShieldAlert, UserMinus, VolumeX, BarChart3, Gavel, UserX } from "lucide-react";
+
+// ... (skipping to component definition)
+
+const EventCalendar = () => {
+  const events = [
+    {
+      id: 1,
+      title: "GROVE STREET BLOCK PARTY",
+      date: "2026-05-15",
+      time: "20:00 EST",
+      location: "GROVE STREET",
+      description: "Music, racing, and rewards. All citizens welcome.",
+      type: "SOCIAL",
+      image: "https://images.unsplash.com/photo-1514525253361-bee8718a74a7?w=800&q=80"
+    },
+    {
+      id: 2,
+      title: "LS CUSTOMS CAR SHOW",
+      date: "2026-05-20",
+      time: "19:00 EST",
+      location: "LS AIRPORT HANGAR",
+      description: "Show off your finest modifications. $100k prize pool.",
+      type: "TOURNAMENT",
+      image: "https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80"
+    },
+    {
+      id: 3,
+      title: "CENTRAL BANK SECURITY DRILL",
+      date: "2026-05-25",
+      time: "22:00 EST",
+      location: "PACIFIC STANDARD BANK",
+      description: "Tactical training for PD and security firms.",
+      type: "POLICE",
+      image: "https://images.unsplash.com/photo-1517404215738-15263e9f9178?w=800&q=80"
+    }
+  ];
+
+  return (
+    <div className="pt-24 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 pb-24">
+        <div className="mb-12">
+          <div className="flex items-center gap-4 mb-4">
+            <Calendar className="text-gta-yellow" size={40} />
+            <h2 className="font-display text-5xl uppercase gta-skew tracking-tighter">EVENT MANIFEST</h2>
+          </div>
+          <p className="text-gray-500 font-bold uppercase tracking-widest text-xs font-mono">Synchronize your schedule with the territory operations.</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {events.map((event) => (
+            <motion.div 
+              key={event.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-black border-2 border-white/10 overflow-hidden group hover:border-gta-yellow transition-colors"
+            >
+              <div className="flex flex-col md:flex-row h-full">
+                <div className="md:w-1/3 relative overflow-hidden h-48 md:h-auto">
+                  <img src={event.image} alt={event.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-500" />
+                  <div className="absolute top-2 left-2 bg-gta-yellow text-black px-2 py-0.5 text-[8px] font-bold uppercase">
+                    {event.type}
+                  </div>
+                </div>
+                <div className="md:w-2/3 p-6 flex flex-col justify-between">
+                  <div>
+                    <div className="flex justify-between items-start mb-2">
+                       <h3 className="font-display text-2xl uppercase group-hover:text-gta-yellow transition-colors leading-tight">{event.title}</h3>
+                       <div className="text-right">
+                          <div className="text-xs font-bold text-white">{event.date}</div>
+                          <div className="text-[10px] text-gray-500 font-bold">{event.time}</div>
+                       </div>
+                    </div>
+                    <div className="flex items-center gap-2 mb-4">
+                       <Zap size={10} className="text-gta-yellow" />
+                       <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{event.location}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mb-6 font-medium">{event.description}</p>
+                  </div>
+                  <button className="gta-button w-full py-2 text-xs">REGISTER INTEREST</button>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
@@ -7,6 +95,13 @@ enum UserRole {
   ADMIN = 'ADMIN',
   MODERATOR = 'MODERATOR',
   MEMBER = 'MEMBER'
+}
+
+interface AuthUser {
+  id: string;
+  username: string;
+  avatar: string | null;
+  role: UserRole;
 }
 
 const CountUp = ({ end, duration = 2 }: { end: number; duration?: number }) => {
@@ -303,7 +398,18 @@ const CountdownTimer = ({ theme }: { theme: string }) => {
   );
 };
 
-const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUserRole, onSearch }: { onPageChange: (p: string) => void, currentPage: string, theme: string, toggleTheme: () => void, userRole: UserRole, setUserRole: (r: UserRole) => void, onSearch: (q: string) => void }) => {
+const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUserRole, onSearch, user, onLogin, onLogout }: { 
+  onPageChange: (p: string) => void, 
+  currentPage: string, 
+  theme: string, 
+  toggleTheme: () => void, 
+  userRole: UserRole, 
+  setUserRole: (r: UserRole) => void, 
+  onSearch: (q: string) => void,
+  user: AuthUser | null,
+  onLogin: () => void,
+  onLogout: () => void
+}) => {
   const canSeeDashboard = userRole === UserRole.ADMIN || userRole === UserRole.MODERATOR;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -312,23 +418,6 @@ const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUs
     e.preventDefault();
     onSearch(searchQuery);
     setIsSearchOpen(false);
-  };
-
-  const loginWithDiscord = () => {
-    const width = 500;
-    const height = 800;
-    const left = window.screenX + (window.outerWidth - width) / 2;
-    const top = window.screenY + (window.outerHeight - height) / 2;
-    const popup = window.open('/api/auth/discord', 'Discord Login', `width=${width},height=${height},left=${left},top=${top}`);
-
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'AUTH_SUCCESS') {
-        window.removeEventListener('message', handleMessage);
-        popup?.close();
-        window.location.reload(); // Reload to get new session
-      }
-    };
-    window.addEventListener('message', handleMessage);
   };
 
   return (
@@ -342,18 +431,20 @@ const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUs
             GONNSEN TERRITORY
           </div>
           
-          {/* Role Switcher */}
-          <div className="hidden lg:flex bg-black/40 border border-white/10 p-1 gta-skew">
-            {(Object.values(UserRole) as UserRole[]).map(r => (
-              <button 
-                key={r}
-                onClick={() => setUserRole(r)}
-                className={`px-3 py-0.5 text-[10px] font-bold uppercase transition-all ${userRole === r ? 'bg-gta-yellow text-black' : 'text-gray-500 hover:text-white'}`}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
+          {/* Role Switcher (Hidden in production or for members) */}
+          {userRole === UserRole.ADMIN && (
+            <div className="hidden lg:flex bg-black/40 border border-white/10 p-1 gta-skew">
+              {(Object.values(UserRole) as UserRole[]).map(r => (
+                <button 
+                  key={r}
+                  onClick={() => setUserRole(r)}
+                  className={`px-3 py-0.5 text-[10px] font-bold uppercase transition-all ${userRole === r ? 'bg-gta-yellow text-black' : 'text-gray-500 hover:text-white'}`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="hidden md:flex gap-8 font-display text-sm uppercase tracking-widest items-center">
@@ -391,6 +482,7 @@ const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUs
 
           <button onClick={() => onPageChange('home')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'home' ? 'text-gta-yellow!' : ''}`}>Home</button>
           <a href="#stats" className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'}`}>Stats</a>
+          <button onClick={() => onPageChange('events')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'events' ? 'text-gta-yellow!' : ''}`}>Events</button>
           <button onClick={() => onPageChange('giveaway')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'giveaway' ? 'text-gta-yellow!' : ''}`}>Giveaways</button>
           <button onClick={() => onPageChange('profile')} className={`hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'} ${currentPage === 'profile' ? 'text-gta-yellow!' : ''}`}>Profile</button>
           {canSeeDashboard && (
@@ -406,14 +498,41 @@ const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUs
         </div>
 
         <div className="flex items-center gap-4">
+          {user ? (
+            <div className="flex items-center gap-3">
+              <div 
+                className="flex items-center gap-2 cursor-pointer group"
+                onClick={() => onPageChange('profile')}
+              >
+                <div className="text-right hidden sm:block">
+                  <div className="text-[10px] font-bold uppercase text-white leading-tight">{user.username}</div>
+                  <div className="text-[8px] font-bold uppercase text-gta-yellow leading-tight">{user.role}</div>
+                </div>
+                <div className="w-8 h-8 rounded-full border-2 border-gta-yellow overflow-hidden group-hover:scale-105 transition-transform">
+                  {user.avatar ? (
+                    <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`} alt={user.username} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-gta-yellow flex items-center justify-center text-black font-bold">
+                      {user.username[0].toUpperCase()}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <button onClick={onLogout} className="p-2 text-red-500 hover:bg-red-500 hover:text-white transition-all rounded-full border border-transparent hover:border-red-500">
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => onPageChange('login')} className="gta-button py-1 px-4 text-sm flex items-center gap-2">
+              <MessageSquare size={14} /> LOGIN
+            </button>
+          )}
+          
           <button 
             onClick={() => { if(canSeeDashboard) onPageChange('dashboard'); }}
             className={`relative p-2 hover:text-gta-yellow transition-colors ${theme === 'light' ? 'text-black' : 'text-white'}`}
           >
             <Zap size={18} />
-          </button>
-          <button onClick={() => onPageChange('login')} className="gta-button py-1 px-4 text-sm flex items-center gap-2">
-            <MessageSquare size={14} /> LOGIN
           </button>
         </div>
       </div>
@@ -421,15 +540,32 @@ const Navbar = ({ onPageChange, currentPage, theme, toggleTheme, userRole, setUs
   );
 };
 
-const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'USERS' | 'LOGS' | 'GIVEAWAYS' | 'NOTIFICATIONS'>('OVERVIEW');
+const AdminDashboard = ({ userRole, setUserRole }: { userRole: UserRole, setUserRole: (r: UserRole) => void }) => {
+  const isAdmin = userRole === UserRole.ADMIN;
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'USERS' | 'MODERATION_LOGS' | 'GIVEAWAYS' | 'NOTIFICATIONS'>('OVERVIEW');
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [isUpdating, setIsUpdating] = useState<string | null>(null);
+
+  const isModerator = userRole === UserRole.MODERATOR || isAdmin;
+
+  const handleKick = (name: string) => {
+    alert(`SENT DISCONNECT COMMAND TO ${name.toUpperCase()}`);
+    // Real implementation would call /api/moderation/kick
+  };
+
+  const handleBan = (name: string) => {
+    if (!isAdmin) return;
+    if (confirm(`INITIATE PERMANENT ENFORCEMENT ON ${name.toUpperCase()}?`)) {
+      alert(`CITIZEN ${name.toUpperCase()} HAS BEEN EXILED FROM THE TERRITORY`);
+      // Real implementation would call /api/moderation/ban
+    }
+  };
 
   // Permissions Config
   const permissions = {
     OVERVIEW: [UserRole.ADMIN, UserRole.MODERATOR],
-    USERS: [UserRole.ADMIN],
-    LOGS: [UserRole.ADMIN, UserRole.MODERATOR],
+    USERS: [UserRole.ADMIN, UserRole.MODERATOR],
+    MODERATION_LOGS: [UserRole.ADMIN, UserRole.MODERATOR],
     GIVEAWAYS: [UserRole.ADMIN, UserRole.MODERATOR],
     NOTIFICATIONS: [UserRole.ADMIN, UserRole.MODERATOR],
   };
@@ -472,12 +608,24 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
     });
   }, [modFilter, modSortOrder]);
 
-  const changePlayerRole = (id: string, newRole: UserRole) => {
+  const changePlayerRole = async (id: string, newRole: UserRole) => {
+    setIsUpdating(id);
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 800));
+    
     setPlayers(prev => prev.map(p => p.id === id ? { ...p, rank: newRole } : p));
+    
+    // If we changed our own role (using name check or hardcoded id for demo)
+    const targetPlayer = players.find(p => p.id === id);
+    if (targetPlayer && targetPlayer.id === '#0001') {
+      setUserRole(newRole);
+    }
+    
+    setIsUpdating(null);
   };
 
   const revokeRole = (id: string) => {
-    setPlayers(prev => prev.map(p => p.id === id ? { ...p, rank: UserRole.MEMBER } : p));
+    changePlayerRole(id, UserRole.MEMBER);
   };
 
   const graphData = [
@@ -540,7 +688,7 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
                     activeTab === tab ? 'bg-gta-yellow text-black' : 'text-gray-500 hover:text-white'
                   }`}
                 >
-                  {tab}
+                  {tab === 'MODERATION_LOGS' ? 'MOD LOGS' : tab}
                   {tab === 'NOTIFICATIONS' && notifications.length > 0 && (
                     <span className="absolute -top-2 -right-2 w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-[8px] animate-bounce border-2 border-black">
                       {notifications.length}
@@ -636,7 +784,7 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
                             </div>
                          </div>
                        ))}
-                       <button className="w-full gta-button py-2 text-xs mt-4">EMERGENCY REBOOT</button>
+                       {isAdmin && <button className="w-full gta-button py-2 text-xs mt-4">EMERGENCY REBOOT</button>}
                     </div>
                  </div>
               </div>
@@ -709,25 +857,55 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
                                   </span>
                                </td>
                                <td className="p-4">
-                                  <div className="flex gap-2">
-                                    {(Object.values(UserRole) as UserRole[]).map(role => (
-                                      <button 
-                                        key={role}
-                                        onClick={() => changePlayerRole(p.id, role)}
-                                        disabled={p.id === '#0001'}
-                                        className={`px-2 py-1 text-[8px] font-bold uppercase transition-all ${
-                                          p.rank === role ? 'bg-white text-black' : 'bg-white/5 text-gray-500 hover:text-white'
-                                        } disabled:opacity-30`}
-                                      >
-                                        SET {role}
-                                      </button>
-                                    ))}
+                                  <div className="flex flex-wrap gap-1">
+                                    {isAdmin ? (
+                                      (Object.values(UserRole) as UserRole[]).map(role => {
+                                        const isActive = p.rank === role;
+                                        return (
+                                          <button 
+                                            key={role}
+                                            onClick={() => changePlayerRole(p.id, role)}
+                                            disabled={p.id === '#0001' && role !== UserRole.ADMIN || isUpdating === p.id}
+                                            className={`px-3 py-1.5 text-[8px] font-bold uppercase transition-all gta-skew border ${
+                                              isActive 
+                                                ? 'bg-gta-yellow text-black border-gta-yellow' 
+                                                : 'bg-black/40 text-gray-400 border-white/10 hover:border-white hover:text-white'
+                                            } disabled:opacity-30 flex items-center gap-1`}
+                                          >
+                                            {isUpdating === p.id && isActive && <RefreshCw size={8} className="animate-spin" />}
+                                            {role}
+                                          </button>
+                                        );
+                                      })
+                                    ) : (
+                                      <div className="text-[8px] font-bold text-gray-600 uppercase italic">Rank Management Restricted</div>
+                                    )}
                                   </div>
                                </td>
                                <td className="p-4 text-right">
                                   <div className="flex justify-end gap-3 text-gray-400">
-                                     <button onClick={() => revokeRole(p.id)} className="hover:text-red-500"><Trash2 size={16} /></button>
-                                     <button className="hover:text-gta-yellow"><History size={16} /></button>
+                                     {isModerator && (
+                                       <button onClick={() => handleKick(p.name)} className="hover:text-gta-yellow flex flex-col items-center gap-1" title="KICK">
+                                         <UserX size={16} />
+                                         <span className="text-[6px] font-bold uppercase">KICK</span>
+                                       </button>
+                                     )}
+                                     {isAdmin && (
+                                       <button onClick={() => handleBan(p.name)} className="hover:text-red-600 flex flex-col items-center gap-1" title="BAN">
+                                         <Gavel size={16} />
+                                         <span className="text-[6px] font-bold uppercase">BAN</span>
+                                       </button>
+                                     )}
+                                     {isAdmin && (
+                                       <button onClick={() => revokeRole(p.id)} className="hover:text-gray-200 flex flex-col items-center gap-1" title="REVOKE">
+                                         <Trash2 size={16} />
+                                         <span className="text-[6px] font-bold uppercase">REVOKE</span>
+                                       </button>
+                                     )}
+                                     <button className="hover:text-gta-yellow flex flex-col items-center gap-1" title="LOGS">
+                                       <History size={16} />
+                                       <span className="text-[6px] font-bold uppercase">LOGS</span>
+                                     </button>
                                   </div>
                                </td>
                             </tr>
@@ -739,8 +917,8 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
             </motion.div>
           )}
 
-          {activeTab === 'LOGS' && canAccess('LOGS') && (
-            <motion.div key="logs" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
+          {activeTab === 'MODERATION_LOGS' && canAccess('MODERATION_LOGS') && (
+            <motion.div key="mod-logs" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
                <div className="bg-black gta-border p-8">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <h3 className="font-display text-2xl uppercase flex items-center gap-3">
@@ -825,6 +1003,16 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
                     <button className="bg-black text-white p-4 font-display text-lg uppercase skew-x-[-10deg] flex items-center justify-center gap-2">
                        <FileText size={20} /> WINNER LOGS
                     </button>
+                    {isAdmin && (
+                      <>
+                        <button className="bg-red-600 text-white p-4 font-display text-lg uppercase skew-x-[-10deg] flex items-center justify-center gap-2 hover:bg-black transition-colors border-none">
+                           <Trash2 size={20} /> CLEAR ACTIVE GIVEAWAYS
+                        </button>
+                        <button className="bg-black text-white p-4 font-display text-lg uppercase skew-x-[-10deg] flex items-center justify-center gap-2">
+                           <RefreshCw size={20} /> RESET TIMERS
+                        </button>
+                      </>
+                    )}
                  </div>
                </div>
             </motion.div>
@@ -835,13 +1023,13 @@ const AdminDashboard = ({ userRole }: { userRole: UserRole }) => {
   );
 };
 
-const LoginPage = ({ onPageChange }: { onPageChange: (p: string) => void }) => {
+const LoginPage = ({ onPageChange, onLogin }: { onPageChange: (p: string) => void, onLogin: () => void }) => {
   return (
-    <div className="pt-24 min-h-screen flex items-center justify-center px-4">
+    <div className="pt-24 min-h-screen flex items-center justify-center px-4 text-white">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gta-dark max-w-md w-full p-10 gta-border-white relative"
+        className="bg-black max-w-md w-full p-10 gta-border-white relative"
       >
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-gta-yellow text-black flex items-center justify-center mx-auto mb-6 gta-skew">
@@ -851,45 +1039,60 @@ const LoginPage = ({ onPageChange }: { onPageChange: (p: string) => void }) => {
           <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mt-2">Authorized Personnel Only</p>
         </div>
 
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onPageChange('home'); }}>
-          <div>
-            <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Username / Email</label>
-            <input 
-              type="text" 
-              placeholder="ENTER CREDENTIALS..."
-              className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
-            />
-          </div>
-          <div>
-            <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Pass-Code</label>
-            <input 
-              type="password" 
-              placeholder="••••••••"
-              className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-2">
-            <button 
-              type="button"
-              onClick={() => onPageChange('forgot-password')}
-              className="text-[10px] font-bold text-gray-500 uppercase hover:text-gta-yellow transition-colors"
-            >
-              Lost Credential?
-            </button>
-            <button 
-              type="button"
-              onClick={() => onPageChange('register')}
-              className="text-[10px] font-bold text-gta-yellow uppercase hover:underline transition-colors"
-            >
-              Request Access
-            </button>
-          </div>
-
-          <button type="submit" className="gta-button w-full py-4 text-xl">
-            INITIALIZE SESSION
+        <div className="space-y-4">
+          <button 
+            onClick={onLogin}
+            className="w-full bg-[#5865F2] text-white py-4 font-display text-lg uppercase flex items-center justify-center gap-3 gta-skew hover:bg-[#4752C4] transition-all"
+          >
+            <MessageSquare size={20} /> LOGIN WITH DISCORD
           </button>
-        </form>
+
+          <div className="flex items-center gap-4 py-4">
+            <div className="flex-1 h-[1px] bg-white/10"></div>
+            <div className="text-[10px] font-bold text-gray-500 uppercase">OR COMMAND ACCESS</div>
+            <div className="flex-1 h-[1px] bg-white/10"></div>
+          </div>
+
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onPageChange('home'); }}>
+            <div>
+              <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Username / Email</label>
+              <input 
+                type="text" 
+                placeholder="ENTER CREDENTIALS..."
+                className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] text-gta-yellow font-bold uppercase mb-1 block">Pass-Code</label>
+              <input 
+                type="password" 
+                placeholder="••••••••"
+                className="w-full bg-black border-2 border-white/10 p-3 font-mono text-white focus:border-gta-yellow outline-none transition-colors"
+              />
+            </div>
+
+            <div className="flex items-center justify-between py-2">
+              <button 
+                type="button"
+                onClick={() => onPageChange('forgot-password')}
+                className="text-[10px] font-bold text-gray-500 uppercase hover:text-gta-yellow transition-colors"
+              >
+                Lost Credential?
+              </button>
+              <button 
+                type="button"
+                onClick={() => onPageChange('register')}
+                className="text-[10px] font-bold text-gta-yellow uppercase hover:underline transition-colors"
+              >
+                Request Access
+              </button>
+            </div>
+
+            <button type="submit" className="gta-button w-full py-4 text-xl">
+              INITIALIZE SESSION
+            </button>
+          </form>
+        </div>
       </motion.div>
     </div>
   );
@@ -1047,7 +1250,7 @@ const ResetPasswordPage = ({ onPageChange }: { onPageChange: (p: string) => void
   );
 };
 
-const ProfilePage = () => {
+const ProfilePage = ({ user }: { user: AuthUser | null }) => {
   const [stats] = useState([
     { label: 'REPUTATION', value: '4.8k', color: 'text-gta-yellow' },
     { label: 'CASH', value: '$1.2M', color: 'text-green-500' },
@@ -1056,26 +1259,41 @@ const ProfilePage = () => {
   ]);
 
   const [dossier] = useState([
-    { key: 'CITIZEN ID', val: '#4201' },
-    { key: 'CHARACTER', val: 'CJ_Johnson' },
+    { key: 'CITIZEN ID', val: user?.id ? `#${user.id.slice(-4)}` : '#4201' },
+    { key: 'CHARACTER', val: user?.username || 'CJ_Johnson' },
     { key: 'STANDING', val: 'HONORED' },
     { key: 'FACTION', val: 'GROVE STREET' },
     { key: 'ORIGIN', val: 'LOS SANTOS' },
-    { key: 'RANK', val: 'KINGPIN' },
+    { key: 'RANK', val: user?.role === UserRole.ADMIN ? 'KINGPIN' : 'SOLDIER' },
   ]);
 
   return (
     <div className="pt-24 min-h-screen">
       <div className="max-w-7xl mx-auto px-4 pb-24">
+        {!user && (
+          <div className="bg-red-500/10 border border-red-500/20 p-4 mb-8 text-red-500 font-bold uppercase text-[10px] tracking-widest text-center">
+            WARNING: ACCESSING RAW DATABASE. NO ENCRYPTION DETECTED.
+          </div>
+        )}
         <div className="flex flex-col md:flex-row gap-12">
           {/* Sidebar / Avatar */}
           <div className="md:w-1/3 lg:w-1/4">
              <div className="bg-black gta-border p-6 mb-8 text-center">
                 <div className="aspect-square bg-gta-yellow/10 border-4 border-gta-yellow flex items-center justify-center mb-6 relative group overflow-hidden">
-                   <Users size={120} className="text-gta-yellow opacity-40 group-hover:scale-110 transition-transform" />
+                   {user?.avatar ? (
+                     <img 
+                       src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256`} 
+                       alt={user.username} 
+                       className="w-full h-full object-cover group-hover:scale-110 transition-transform" 
+                     />
+                   ) : (
+                     <Users size={120} className="text-gta-yellow opacity-40 group-hover:scale-110 transition-transform" />
+                   )}
                    <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-60"></div>
-                   <div className="absolute bottom-4 left-0 w-full">
-                      <span className="font-display text-2xl uppercase shadow-black drop-shadow-lg">CJ_Johnson</span>
+                   <div className="absolute bottom-4 left-0 w-full px-2">
+                      <span className="font-display text-2xl uppercase shadow-black drop-shadow-lg break-all">
+                        {user?.username || 'CJ_Johnson'}
+                      </span>
                    </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -2082,12 +2300,71 @@ const Footer = () => (
 export default function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [theme, setTheme] = useState('dark');
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [userRole, setUserRole] = useState<UserRole>(UserRole.MEMBER);
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     console.log("GLOBAL SEARCH TRIGGERED:", query);
+  };
+
+  useEffect(() => {
+    const fetchMe = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const userData = await res.json();
+          setUser(userData);
+          setUserRole(userData.role);
+        }
+      } catch (e) {
+        console.error("Auth check failed", e);
+      }
+    };
+    fetchMe();
+  }, []);
+
+  const loginWithDiscord = async () => {
+    try {
+      const res = await fetch('/api/auth/discord/url');
+      const { url } = await res.json();
+
+      const width = 500;
+      const height = 800;
+      const left = window.screenX + (window.outerWidth - width) / 2;
+      const top = window.screenY + (window.outerHeight - height) / 2;
+      const popup = window.open(url, 'Discord Login', `width=${width},height=${height},left=${left},top=${top}`);
+
+      const handleMessage = async (event: MessageEvent) => {
+        if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+          window.removeEventListener('message', handleMessage);
+          popup?.close();
+          // Fetch user data again
+          const meRes = await fetch('/api/auth/me');
+          if (meRes.ok) {
+            const userData = await meRes.json();
+            setUser(userData);
+            setUserRole(userData.role);
+            setCurrentPage('home');
+          }
+        }
+      };
+      window.addEventListener('message', handleMessage);
+    } catch (e) {
+      console.error("Login failed", e);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      setUser(null);
+      setUserRole(UserRole.MEMBER);
+      setCurrentPage('home');
+    } catch (e) {
+      console.error("Logout failed", e);
+    }
   };
 
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
@@ -2102,6 +2379,9 @@ export default function App() {
         userRole={userRole}
         setUserRole={setUserRole}
         onSearch={handleSearch}
+        user={user}
+        onLogin={loginWithDiscord}
+        onLogout={logout}
       />
 
       <AnimatePresence mode="wait">
@@ -2130,7 +2410,7 @@ export default function App() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
           >
-            <AdminDashboard userRole={userRole} />
+            <AdminDashboard userRole={userRole} setUserRole={setUserRole} />
           </motion.div>
         ) : currentPage === 'giveaway' ? (
           <motion.div
@@ -2148,7 +2428,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <LoginPage onPageChange={setCurrentPage} />
+            <LoginPage onPageChange={setCurrentPage} onLogin={loginWithDiscord} />
           </motion.div>
         ) : currentPage === 'register' ? (
           <motion.div
@@ -2158,6 +2438,14 @@ export default function App() {
             exit={{ opacity: 0 }}
           >
             <RegisterPage onPageChange={setCurrentPage} />
+          </motion.div>
+        ) : currentPage === 'events' ? (
+          <motion.div
+            key="events"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <EventCalendar />
           </motion.div>
         ) : currentPage === 'forgot-password' ? (
           <motion.div
@@ -2184,7 +2472,7 @@ export default function App() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
           >
-            <ProfilePage />
+            <ProfilePage user={user} />
           </motion.div>
         ) : null}
       </AnimatePresence>
